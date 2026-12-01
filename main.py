@@ -33,8 +33,7 @@ def cmd_prepare(args) -> int:
     downloaded_files = downloader.download_from_chs_repo(version)
     extra_mods = downloader.download_extra_mods()
 
-    downloader.download_apktool()
-    downloader.download_apksign()
+    downloader.download_apk_tools()
 
     if "i18n" in downloaded_files:
         extra_mods["i18n"] = downloaded_files["i18n"]

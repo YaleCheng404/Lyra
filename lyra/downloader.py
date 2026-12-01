@@ -5,11 +5,9 @@ import logging
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-import requests
-
 from .config_loader import load_build_config
 from .paths import BuildPaths
-from .utils import download_file, get_file_hash
+from .utils import download_file, file_sha256, get_github_release
 from .version import LyraVersion, VersionInfo, VersionRegistry
 
 logger = logging.getLogger(__name__)
@@ -31,7 +29,7 @@ class Downloader:
         chs_repo = build_config.chs_repo_url
 
         tag = f"v{version.dol_ver}-chs-{version.chs_ver}" if version else "latest"
-        release_data = self._get_github_release(chs_repo, tag)
+        release_data = get_github_release(chs_repo, tag)
 
         if not release_data:
             raise RuntimeError("无法获取汉化仓库release信息")
@@ -73,10 +71,7 @@ class Downloader:
             asset_name = asset.get("name", "")
             for key, matcher in required_patterns:
                 if key not in assets_to_download and matcher(asset_name):
-                    assets_to_download[key] = {
-                        "name": asset_name,
-                        "url": asset.get("browser_download_url"),
-                    }
+                    assets_to_download[key] = asset
                     break
 
         missing = [key for key, _ in required_patterns if key not in assets_to_download]
@@ -89,9 +84,8 @@ class Downloader:
 
         for key, asset_info in assets_to_download.items():
             dest_path = download_dir / asset_info["name"]
-            download_file(asset_info["url"], dest_path)
+            download_file(asset_info["browser_download_url"], dest_path)
             downloaded_files[key] = dest_path
-            logger.info(f"  下载完成: {asset_info['name']}")
 
         return downloaded_files
 
@@ -110,9 +104,7 @@ class Downloader:
 
             try:
                 if mod.github_repo not in releases:
-                    releases[mod.github_repo] = self._get_github_release(
-                        mod.github_repo, "latest"
-                    )
+                    releases[mod.github_repo] = get_github_release(mod.github_repo)
                 release_data = releases[mod.github_repo]
                 if not release_data or release_data.get("draft") or release_data.get("prerelease"):
                     raise RuntimeError(f"无法获取 {mod.github_repo} 的正式 Release")
@@ -141,6 +133,7 @@ class Downloader:
                 logger.info(f"  {mod.name or mod.key}: {dest_path.name} ({release_tag})")
 
             except Exception as e:
+                releases.setdefault(mod.github_repo, None)
                 if mod.required:
                     raise RuntimeError(f"必需 Mod {mod.name or mod.key} 获取失败: {e}") from e
                 logger.error(f"下载 {mod.key} 失败: {e}")
@@ -167,7 +160,7 @@ class Downloader:
         reusable = False
         if dest.is_file() and dest.stat().st_size == asset.get("size"):
             if digest:
-                reusable = "sha256:" + get_file_hash(dest, "sha256") == digest
+                reusable = "sha256:" + file_sha256(dest) == digest
             elif all(value is not None for value in identity.values()):
                 try:
                     reusable = json.loads(metadata.read_text(encoding="utf-8")) == identity
@@ -187,45 +180,11 @@ class Downloader:
                 temp_metadata.unlink(missing_ok=True)
         return dest
 
-    def download_apktool(self) -> Path:
-        """下载apktool"""
+    def download_apk_tools(self) -> None:
         config = load_build_config()
-
-        dest_path = self.paths.apktool_path
-        download_file(
-            config.apktool_url,
-            dest_path,
-            expected_sha256=config.apktool_sha256,
+        tools = (
+            (config.apktool_url, self.paths.apktool_path, config.apktool_sha256),
+            (config.uber_apk_signer_url, self.paths.apksign_path, config.uber_apk_signer_sha256),
         )
-        logger.info(f"apktool 已验证: {dest_path}")
-        return dest_path
-
-    def download_apksign(self) -> Path:
-        """下载uber-apk-signer"""
-        config = load_build_config()
-
-        dest_path = self.paths.apksign_path
-        download_file(
-            config.uber_apk_signer_url,
-            dest_path,
-            expected_sha256=config.uber_apk_signer_sha256,
-        )
-        logger.info(f"uber-apk-signer 已验证: {dest_path}")
-        return dest_path
-
-    def _get_github_release(self, repo: str, tag: str) -> dict | None:
-        """获取GitHub release信息。"""
-        try:
-            if tag == "latest":
-                api_url = f"https://api.github.com/repos/{repo}/releases/latest"
-            else:
-                api_url = f"https://api.github.com/repos/{repo}/releases/tags/{tag}"
-
-            logger.debug(f"获取 GitHub Release: {api_url}")
-            response = requests.get(api_url, timeout=30)
-            response.raise_for_status()
-            return response.json()
-
-        except Exception as e:
-            logger.error(f"获取 GitHub release 失败 ({repo}): {e}")
-            return None
+        for url, destination, digest in tools:
+            download_file(url, destination, expected_sha256=digest)

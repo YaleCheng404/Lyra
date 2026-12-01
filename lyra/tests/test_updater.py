@@ -1,89 +1,62 @@
 """测试上游汉化版本检查逻辑。"""
 
 import unittest
+from unittest.mock import patch
+
+from requests import HTTPError, Response
 
 from lyra.updater import check_chs_update
 
 
-class FakeResponse:
-    def __init__(self, data):
-        self.data = data
-
-    def json(self):
-        return self.data
-
-    def raise_for_status(self):
-        pass
-
-
-class FakeGet:
-    """按 URL 片段匹配的假 get 函数，便于注入响应或异常。"""
-
-    def __init__(self, responses):
-        self.responses = list(responses)  # list[(fragment, response|exception)]
-        self.calls = []
-
-    def __call__(self, url, **kwargs):
-        self.calls.append(url)
-        for i, (fragment, value) in enumerate(self.responses):
-            if fragment in url:
-                del self.responses[i]
-                if isinstance(value, Exception):
-                    raise value
-                return value
-        raise AssertionError(f"意外的 URL: {url}")
-
-
 class TestCheckChsUpdate(unittest.TestCase):
     SOURCE = "Eltirosto/Degrees-of-Lewdity-Chinese-Localization"
-    OWNER = "YaleCheng404"
-    REPO = "Lyra"
+    ORIGIN_TAG = "v0.5.10.12-chs-1.0.8a"
 
-    def _get(self, origin_tag, lyra_tag, with_lyra=True):
-        responses = [("Eltirosto", FakeResponse({"tag_name": origin_tag}))]
-        if with_lyra:
-            responses.append(("YaleCheng404", FakeResponse({"tag_name": lyra_tag})))
-        else:
-            responses.append(("YaleCheng404", RuntimeError("首次发布无 release")))
-        return FakeGet(responses)
+    def check(self, current, origin=ORIGIN_TAG):
+        if isinstance(current, str):
+            current = {"tag_name": current}
+        with patch("lyra.updater.get_github_release", side_effect=[{"tag_name": origin}, current]):
+            return check_chs_update(self.SOURCE, "YaleCheng404", "Lyra")
 
     def test_need_update_when_upstream_newer(self):
-        get = self._get("v0.5.10.12-chs-1.0.8a", "v0.5.10.11-1.0.8a-0809")
-        result = check_chs_update(self.SOURCE, self.OWNER, self.REPO, get=get)
+        result = self.check("v0.5.10.11-1.0.8a-0809")
         self.assertTrue(result["need_update"])
         self.assertEqual(result["game_ver"], "0.5.10.12")
         self.assertEqual(result["chs_ver"], "1.0.8a")
         self.assertTrue(result["new_tag"].startswith("v0.5.10.12-1.0.8a-"))
 
     def test_no_update_when_already_built(self):
-        get = self._get("v0.5.10.12-chs-1.0.8a", "v0.5.10.12-1.0.8a-0810")
-        result = check_chs_update(self.SOURCE, self.OWNER, self.REPO, get=get)
+        result = self.check("v0.5.10.12-1.0.8a-0810")
         self.assertFalse(result["need_update"])
 
     def test_first_release_triggers_update(self):
-        get = self._get("v0.5.10.12-chs-1.0.8a", None, with_lyra=False)
-        result = check_chs_update(self.SOURCE, self.OWNER, self.REPO, get=get)
+        response = Response()
+        response.status_code = 404
+        result = self.check(HTTPError(response=response))
         self.assertTrue(result["need_update"])
         self.assertEqual(result["lyra_tag"], "")
 
+    def test_server_or_rate_limit_error_stops_check(self):
+        for status in (429, 500):
+            with self.subTest(status=status), self.assertRaises(HTTPError):
+                response = Response()
+                response.status_code = status
+                self.check(HTTPError(response=response))
+
     def test_unparseable_upstream_tag_raises(self):
-        get = FakeGet(
-            [
-                ("Eltirosto", FakeResponse({"tag_name": "release-999"})),
-                ("YaleCheng404", FakeResponse({"tag_name": "v0.5.10.11-1.0.8a-0809"})),
-            ]
-        )
         with self.assertRaises(ValueError):
-            check_chs_update(self.SOURCE, self.OWNER, self.REPO, get=get)
+            self.check("v0.5.10.11-1.0.8a-0809", origin="release-999")
+
+    def test_unparseable_lyra_tag_stops_check(self):
+        with self.assertRaises(ValueError):
+            self.check("release-999")
 
     def test_new_tag_matches_build_regex(self):
-        # new_tag 必须能通过 build.yaml 的 release_tag 校验正则
         pattern = (
             r"^v[0-9]+(\.[0-9]+){3}-"
             r"[0-9]+(\.[0-9]+){2}[0-9A-Za-z]*-[0-9]{4}$"
         )
-        get = self._get("v0.5.10.12-chs-1.0.8a", "v0.5.10.11-1.0.8a-0809")
-        result = check_chs_update(self.SOURCE, self.OWNER, self.REPO, get=get)
+        result = self.check("v0.5.10.11-1.0.8a-0809")
         self.assertRegex(result["new_tag"], pattern)
 
 

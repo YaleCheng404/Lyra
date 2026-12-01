@@ -18,7 +18,7 @@ from lyra.prepare import GamePreparer
 
 class ModSourceTests(unittest.TestCase):
     def setUp(self):
-        self.directory = tempfile.TemporaryDirectory()
+        self.directory = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
         self.paths = BuildPaths(workspace=self.root)
@@ -81,6 +81,7 @@ class ModSourceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.downloader._download_mod_asset(asset, self.root)
         self.assertEqual(dest.read_bytes(), b"old")
+        self.assertFalse(list(self.root.glob("*.part")))
 
     @patch("lyra.downloader.load_build_config")
     def test_main_audio_distinct_and_share_one_release_query(self, config):
@@ -89,7 +90,7 @@ class ModSourceTests(unittest.TestCase):
         names = ["deadwood-reblooms-audio-0.5.12.13-v2.4.5.modpack",
                  "deadwood-reblooms-0.5.12.13-v2.4.5.modpack"]
         release = {"tag_name": "v2.4.5", "assets": [self.asset(n) for n in names]}
-        with patch.object(self.downloader, "_get_github_release", return_value=release) as fetch:
+        with patch("lyra.downloader.get_github_release", return_value=release) as fetch:
             with patch.object(self.downloader, "_download_mod_asset", side_effect=lambda a, d: d / a["name"]):
                 files = self.downloader.download_extra_mods()
         self.assertEqual(fetch.call_count, 1)
@@ -102,10 +103,10 @@ class ModSourceTests(unittest.TestCase):
         config.return_value = SimpleNamespace(base_mods=[BaseModConfig("required", "owner/repo", required=True)])
         for release in (None, {"assets": []}, {"prerelease": True},
                         {"assets": [self.asset("a.mod.zip"), self.asset("b.mod.zip")]}):
-            with self.subTest(release=release), patch.object(self.downloader, "_get_github_release", return_value=release):
+            with self.subTest(release=release), patch("lyra.downloader.get_github_release", return_value=release):
                 with self.assertRaises(RuntimeError):
                     self.downloader.download_extra_mods()
-        with patch.object(self.downloader, "_get_github_release", return_value={"assets": [self.asset("a.mod.zip")]}):
+        with patch("lyra.downloader.get_github_release", return_value={"assets": [self.asset("a.mod.zip")]}):
             with patch.object(self.downloader, "_download_mod_asset", side_effect=OSError("offline")):
                 with self.assertRaisesRegex(RuntimeError, "offline"):
                     self.downloader.download_extra_mods()

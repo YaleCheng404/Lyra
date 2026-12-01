@@ -2,7 +2,7 @@
 
 ## 环境
 
-CI 使用 Python 3.15.2、Temurin Java 25.0.5.1+2 和 Hugo 0.170.1。Git 用于获取美化资源，Java 用于处理 APK，Hugo 用于生成下载站。完整构建建议使用 Linux 或 WSL，避免 Windows 文件名大小写冲突。Windows 可从 [Temurin 发布页](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) 获取相同版本。
+CI 使用 Python 3.15.2、Temurin Java 25.0.5.1+2 和 Hugo 0.171.0。Git 用于获取美化资源，Java 用于处理 APK，Hugo 用于生成下载站。完整构建建议使用 Linux 或 WSL，避免 Windows 文件名大小写冲突。Windows 可从 [Temurin 发布页](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) 获取相同版本。
 
 ```sh
 uv venv --python 3.15.2 .venv
@@ -42,7 +42,7 @@ python main.py check --github-owner OWNER --github-repo REPO
 
 `prepare`、`warmup`、`build` 和 `verify` 支持 `--workspace PATH`，默认当前目录。输出位于该目录下的 `output/`，基包和版本记录位于 `base/`，中间文件位于 `workspace/`。`page` 的输入和输出路径通过参数独立指定。APK 签名密钥始终从运行目录的 `dol.jks` 读取。
 
-`page` 支持 `--version` 或 `--tag`；仓库信息优先采用命令参数，其次采用 `GITHUB_REPOSITORY` 和配置。`check` 使用相同的仓库选择方式，另支持 `--source-repo OWNER/REPO` 与 `--github-output PATH`。
+`page` 支持 `--version` 或 `--tag`。仓库信息依次采用命令参数、`GITHUB_REPOSITORY` 和配置。`check` 使用相同的仓库选择方式，另支持 `--source-repo OWNER/REPO` 与 `--github-output PATH`。本仓库的最新 Release 查询返回 404 时按首次发布处理，其他查询错误会结束检查。
 
 ## 配置与输出
 
@@ -86,7 +86,7 @@ python -m playwright install chromium
 python scripts/browser_smoke.py output/DoL-0.5.12.13-Lyra-1.0.1a-besc-1023.zip
 ```
 
-GitHub Actions 固定完整提交 SHA，Dependabot 每周检查 Python 和 Action 更新。Apktool 或签名工具升级时，需要同时更新 `config/build.toml` 中的官方下载 URL 和 SHA-256，并实际检查 APK 解包、重建及签名。下载站的 Hugo 版本在 Build workflow 中指定。
+GitHub Actions 固定完整提交 SHA，Dependabot 每周检查 Python 和 Actions 更新。升级 Apktool 或签名工具时，同步更新 `config/build.toml` 中的官方 URL 与 SHA-256，并验证 APK 解包、重建及签名。
 
 ```sh
 hugo --source hub --destination public --baseURL https://example.github.io/Lyra/

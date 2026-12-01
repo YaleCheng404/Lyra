@@ -91,7 +91,7 @@ class BuildFlowTests(unittest.TestCase):
                     for name in names
                 ],
             }
-            with patch.object(downloader, "_get_github_release", return_value=release):
+            with patch("lyra.downloader.get_github_release", return_value=release):
                 files = downloader.download_from_chs_repo()
         self.assertEqual(files["apk"].name, "DoL-ModLoader.APK")
         self.assertEqual(files["zip"].name, "DoL-ModLoader.zip")

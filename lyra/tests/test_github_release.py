@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from lyra.utils import get_github_release_asset
+from lyra.utils import get_github_release, get_github_release_asset
 
 
 class GitHubReleaseAssetTests(unittest.TestCase):
@@ -12,6 +12,14 @@ class GitHubReleaseAssetTests(unittest.TestCase):
         response = Mock()
         response.json.return_value = {"tag_name": "mod", "assets": assets}
         return response
+
+    @patch("lyra.utils.requests.get")
+    def test_release_tag_is_encoded_as_one_url_segment(self, get):
+        get_github_release("owner/repo", "release/v1")
+        get.assert_called_once_with(
+            "https://api.github.com/repos/owner/repo/releases/tags/release%2Fv1",
+            timeout=30,
+        )
 
     @patch("lyra.utils.requests.get")
     def test_selects_highest_matching_version(self, get):

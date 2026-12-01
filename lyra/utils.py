@@ -8,10 +8,10 @@ import tarfile
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from urllib.parse import quote
 
 import requests
 from packaging.version import Version
-from packaging.version import parse as parse_version
 from tqdm import tqdm
 
 logger = logging.getLogger(__name__)
@@ -45,7 +45,7 @@ def download_file(
         raise ValueError("expected_sha256 必须是 64 位十六进制字符串")
 
     if not force and dest.exists() and (
-        not expected_sha256 or get_file_hash(dest, "sha256") == expected_sha256
+        not expected_sha256 or file_sha256(dest) == expected_sha256
     ):
         logger.debug(f"文件已存在，跳过下载: {dest}")
         return dest
@@ -71,7 +71,7 @@ def download_file(
                     progress.update(len(chunk))
 
         if expected_sha256:
-            actual = get_file_hash(partial, "sha256")
+            actual = file_sha256(partial)
             if actual != expected_sha256:
                 raise ValueError(
                     f"{dest.name} SHA-256 校验失败: expected={expected_sha256}, actual={actual}"
@@ -152,75 +152,46 @@ def safe_remove(path: Path) -> bool:
     return False
 
 
-def get_file_hash(path: Path, algorithm: str = "md5") -> str:
-    """计算文件哈希值。"""
-    with open(path, "rb") as f:
-        return hashlib.file_digest(f, algorithm).hexdigest()
+def file_sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def get_github_release(repo: str, tag: str = "latest", *, timeout: int = 30) -> dict:
+    endpoint = "latest" if tag == "latest" else f"tags/{quote(tag, safe='')}"
+    url = f"https://api.github.com/repos/{repo}/releases/{endpoint}"
+    response = requests.get(url, timeout=timeout)
+    response.raise_for_status()
+    return response.json()
 
 
 @dataclass
 class GitHubReleaseAsset:
-    """GitHub Release 资源信息。"""
-
     url: str
     name: str
-    tag: str
-    version: str  # 从文件名提取的版本号
+    version: str
 
 
 def get_github_release_asset(
     repo: str, asset_pattern: str, tag: str = "latest"
 ) -> GitHubReleaseAsset | None:
-    """从 GitHub Release 获取资源信息。"""
     try:
-        if tag == "latest":
-            api_url = f"https://api.github.com/repos/{repo}/releases/latest"
-        else:
-            api_url = f"https://api.github.com/repos/{repo}/releases/tags/{tag}"
-        logger.debug(f"获取 GitHub Release 信息: {api_url}")
-
-        response = requests.get(api_url, timeout=10)
-        response.raise_for_status()
-
-        release_data = response.json()
-        release_tag = release_data.get("tag_name", tag)
-        assets = release_data.get("assets", [])
-
-        matched_assets: list[tuple[GitHubReleaseAsset, Version]] = []
-
-        for asset in assets:
-            name = asset.get("name", "")
-            if asset_pattern in name:
-                download_url = asset.get("browser_download_url")
-                version = _extract_version_from_filename(name)
-                logger.debug(f"找到资源: {name} (version={version}) -> {download_url}")
-
-                matched_assets.append(
-                    (
-                        GitHubReleaseAsset(
-                            url=download_url,
-                            name=name,
-                            tag=release_tag,
-                            version=version,
-                        ),
-                        (
-                            parse_version(version)
-                            if version != "unknown"
-                            else parse_version("0")
-                        ),
-                    )
-                )
-
-        if not matched_assets:
-            logger.warning(f"未找到匹配 '{asset_pattern}' 的资源")
-            return None
-
-        best_asset, best_version = max(matched_assets, key=lambda x: x[1])
-        logger.debug(f"选择最高版本: {best_asset.name} (version={best_version})")
-        return best_asset
-
-    except Exception as e:
-        logger.error(f"获取 GitHub Release 失败: {e}")
+        release = get_github_release(repo, tag, timeout=10)
+        candidates = (
+            GitHubReleaseAsset(
+                asset["browser_download_url"], asset["name"],
+                _extract_version_from_filename(asset["name"]),
+            )
+            for asset in release.get("assets", [])
+            if asset_pattern in asset.get("name", "") and asset.get("browser_download_url")
+        )
+        return max(
+            candidates,
+            key=lambda asset: Version("0" if asset.version == "unknown" else asset.version),
+            default=None,
+        )
+    except (requests.RequestException, ValueError) as error:
+        logger.warning("获取 %s 的附件失败: %s", repo, error)
         return None
 
 
