@@ -56,6 +56,8 @@ python main.py check --github-owner OWNER --github-repo REPO
 
 图片包按 `build.toml` 中的 URL 顺序合并，并应用 `case_fixes` 与 `files_to_remove`。构建时美化按 BESC、Hikari、UCB 顺序覆盖，基础 Mod 按配置顺序注入。`base/versions.json` 记录已解析的资源版本，下载页和包内 Lyra 信息 Mod 使用该记录。并行任务按包类型和组合隔离工作目录。
 
+基础 Mod 默认使用上游的最新正式 Release。`release_tags` 可按游戏版本指定兼容的 Release tag。
+
 ## 手工编辑 Mod
 
 工具直接修改指定 HTML，编辑前请自行保留原文件。

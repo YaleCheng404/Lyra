@@ -92,11 +92,31 @@ class ModSourceTests(unittest.TestCase):
         release = {"tag_name": "v2.4.5", "assets": [self.asset(n) for n in names]}
         with patch("lyra.downloader.get_github_release", return_value=release) as fetch:
             with patch.object(self.downloader, "_download_mod_asset", side_effect=lambda a, d: d / a["name"]):
-                files = self.downloader.download_extra_mods()
-        self.assertEqual(fetch.call_count, 1)
+                files = self.downloader.download_extra_mods("0.5.12.13")
+        fetch.assert_called_once_with(mods[0].github_repo, "latest")
         self.assertEqual(files["deadwood-reblooms"].name, names[1])
         self.assertEqual(files["deadwood-reblooms-audio"].name, names[0])
         self.assertEqual({v.version for v in self.downloader.registry}, {"v2.4.5"})
+
+    @patch("lyra.downloader.load_build_config")
+    def test_base_mod_uses_compatible_release_for_game_version(self, config):
+        mod = next(mod for mod in load_build_config().base_mods if mod.key == "maplebirch")
+        config.return_value = SimpleNamespace(base_mods=[mod])
+        cases = (
+            ("0.5.12.13", "maplebirch-release-v5.6.2", "5.6.2"),
+            ("0.5.13.8", "latest", "5.6.3"),
+        )
+        for game_version, tag, mod_version in cases:
+            name = f"maplebirch-{game_version}-v{mod_version}.mod.zip"
+            release = {"tag_name": f"maplebirch-release-v{mod_version}", "assets": [self.asset(name)]}
+            with (
+                self.subTest(game_version=game_version),
+                patch("lyra.downloader.get_github_release", return_value=release) as fetch,
+                patch.object(self.downloader, "_download_mod_asset", return_value=self.root / name),
+            ):
+                files = self.downloader.download_extra_mods(game_version)
+                fetch.assert_called_once_with(mod.github_repo, tag)
+                self.assertEqual(files[mod.key].name, name)
 
     @patch("lyra.downloader.load_build_config")
     def test_required_source_errors_propagate(self, config):
@@ -105,11 +125,11 @@ class ModSourceTests(unittest.TestCase):
                         {"assets": [self.asset("a.mod.zip"), self.asset("b.mod.zip")]}):
             with self.subTest(release=release), patch("lyra.downloader.get_github_release", return_value=release):
                 with self.assertRaises(RuntimeError):
-                    self.downloader.download_extra_mods()
+                    self.downloader.download_extra_mods("0.5.12.13")
         with patch("lyra.downloader.get_github_release", return_value={"assets": [self.asset("a.mod.zip")]}):
             with patch.object(self.downloader, "_download_mod_asset", side_effect=OSError("offline")):
                 with self.assertRaisesRegex(RuntimeError, "offline"):
-                    self.downloader.download_extra_mods()
+                    self.downloader.download_extra_mods("0.5.12.13")
 
     def test_required_missing_before_any_package_changes(self):
         preparer = GamePreparer(self.paths)

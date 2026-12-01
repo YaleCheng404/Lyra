@@ -30,8 +30,8 @@ def cmd_prepare(args) -> int:
     paths.ensure_dirs()
 
     downloader = Downloader(paths)
-    downloaded_files = downloader.download_from_chs_repo(version)
-    extra_mods = downloader.download_extra_mods()
+    downloaded_files, game_version = downloader.download_from_chs_repo(version)
+    extra_mods = downloader.download_extra_mods(game_version)
 
     downloader.download_apk_tools()
 

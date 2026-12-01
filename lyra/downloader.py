@@ -22,7 +22,7 @@ class Downloader:
 
     def download_from_chs_repo(
         self, version: LyraVersion | None = None
-    ) -> dict[str, Path]:
+    ) -> tuple[dict[str, Path], str]:
         """从汉化仓库下载资源文件。"""
 
         build_config = load_build_config()
@@ -87,9 +87,10 @@ class Downloader:
             download_file(asset_info["browser_download_url"], dest_path)
             downloaded_files[key] = dest_path
 
-        return downloaded_files
+        game_version = release_tag.partition("-chs-")[0].removeprefix("v")
+        return downloaded_files, game_version
 
-    def download_extra_mods(self) -> dict[str, Path]:
+    def download_extra_mods(self, game_version: str) -> dict[str, Path]:
         """下载额外的mod文件。"""
 
         build_config = load_build_config()
@@ -102,10 +103,11 @@ class Downloader:
             if not mod.github_repo:
                 continue
 
+            release_key = (mod.github_repo, mod.release_tags.get(game_version, "latest"))
             try:
-                if mod.github_repo not in releases:
-                    releases[mod.github_repo] = get_github_release(mod.github_repo)
-                release_data = releases[mod.github_repo]
+                if release_key not in releases:
+                    releases[release_key] = get_github_release(*release_key)
+                release_data = releases[release_key]
                 if not release_data or release_data.get("draft") or release_data.get("prerelease"):
                     raise RuntimeError(f"无法获取 {mod.github_repo} 的正式 Release")
 
@@ -133,7 +135,7 @@ class Downloader:
                 logger.info(f"  {mod.name or mod.key}: {dest_path.name} ({release_tag})")
 
             except Exception as e:
-                releases.setdefault(mod.github_repo, None)
+                releases.setdefault(release_key, None)
                 if mod.required:
                     raise RuntimeError(f"必需 Mod {mod.name or mod.key} 获取失败: {e}") from e
                 logger.error(f"下载 {mod.key} 失败: {e}")

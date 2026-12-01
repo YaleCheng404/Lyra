@@ -103,7 +103,8 @@ release_tag = "mod"
 
 # 基础 mod 注入配置（按列表顺序处理）
 # key: mod 标识，对应 extra_mods 字典中的键
-# github_repo: GitHub 仓库，每次准备时查询最新正式 Release
+# github_repo: GitHub 仓库，默认查询最新正式 Release
+# release_tags: 按游戏版本指定兼容的正式 Release tag
 # asset_pattern: 附件 glob，必须唯一匹配；required: 获取失败时终止构建
 # inject: 注入方式，"add" 追加（默认） / "replace" 替换指定 slot
 # replace_slot: 替换的 slot 索引（仅 inject="replace" 时有效）
@@ -130,6 +131,7 @@ key = "maplebirch"
 name = "秋枫白桦框架"
 github_repo = "MaplebirchLeaf/SCML-DOL-maplebirchFramework"
 asset_pattern = "maplebirch-*.mod.zip"
+release_tags = { "0.5.12.13" = "maplebirch-release-v5.6.2" }
 required = true
 
 [[base_mods]]

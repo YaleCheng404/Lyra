@@ -75,12 +75,13 @@ class BaseModConfig:
     """基础 mod 注入配置"""
 
     key: str  # mod 标识，对应 extra_mods 字典中的键
-    github_repo: str = ""  # GitHub 仓库，自动下载最新 .mod.zip（可选）
+    github_repo: str = ""
     inject: str = "add"  # 注入方式: "add" 追加 / "replace" 替换指定 slot
     replace_slot: int = 0  # 替换的 slot 索引（仅 inject="replace" 时有效）
     name: str = ""
     asset_pattern: str = "*.mod.zip"
     required: bool = False
+    release_tags: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass

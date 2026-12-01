@@ -82,7 +82,7 @@ class BuildFlowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             downloader = Downloader(BuildPaths(workspace=Path(directory)))
             release = {
-                "tag_name": "latest",
+                "tag_name": "v0.5.12.13-chs-1.0.1a",
                 "assets": [
                     {
                         "name": name,
@@ -92,7 +92,8 @@ class BuildFlowTests(unittest.TestCase):
                 ],
             }
             with patch("lyra.downloader.get_github_release", return_value=release):
-                files = downloader.download_from_chs_repo()
+                files, game_version = downloader.download_from_chs_repo()
+        self.assertEqual(game_version, "0.5.12.13")
         self.assertEqual(files["apk"].name, "DoL-ModLoader.APK")
         self.assertEqual(files["zip"].name, "DoL-ModLoader.zip")
         self.assertEqual(set(files), {"apk", "zip", "image_pack", "i18n"})
