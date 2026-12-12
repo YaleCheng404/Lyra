@@ -131,7 +131,7 @@ key = "maplebirch"
 name = "秋枫白桦框架"
 github_repo = "MaplebirchLeaf/SCML-DOL-maplebirchFramework"
 asset_pattern = "maplebirch-*.mod.zip"
-release_tags = { "0.5.12.13" = "maplebirch-release-v5.6.2" }
+release_tags = { "0.5.12.13" = "maplebirch-release-v5.6.1" }
 required = true
 
 [[base_mods]]

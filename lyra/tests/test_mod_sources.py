@@ -103,7 +103,7 @@ class ModSourceTests(unittest.TestCase):
         mod = next(mod for mod in load_build_config().base_mods if mod.key == "maplebirch")
         config.return_value = SimpleNamespace(base_mods=[mod])
         cases = (
-            ("0.5.12.13", "maplebirch-release-v5.6.2", "5.6.2"),
+            ("0.5.12.13", "maplebirch-release-v5.6.1", "5.6.1"),
             ("0.5.13.8", "latest", "5.6.3"),
         )
         for game_version, tag, mod_version in cases:
