@@ -87,16 +87,16 @@ class ModSourceTests(unittest.TestCase):
     def test_main_audio_distinct_and_share_one_release_query(self, config):
         mods = [m for m in load_build_config().base_mods if m.key.startswith("deadwood-")]
         config.return_value = SimpleNamespace(base_mods=mods)
-        names = ["deadwood-reblooms-audio-0.5.12.13-v2.4.5.modpack",
-                 "deadwood-reblooms-0.5.12.13-v2.4.5.modpack"]
-        release = {"tag_name": "v2.4.5", "assets": [self.asset(n) for n in names]}
+        names = ["deadwood-reblooms-audio-0.5.12.13-v2.5.8.modpack",
+                 "deadwood-reblooms-0.5.12.13-v2.5.8.modpack"]
+        release = {"tag_name": "v2.5.8", "assets": [self.asset(n) for n in names]}
         with patch("lyra.downloader.get_github_release", return_value=release) as fetch:
             with patch.object(self.downloader, "_download_mod_asset", side_effect=lambda a, d: d / a["name"]):
                 files = self.downloader.download_extra_mods("0.5.12.13")
-        fetch.assert_called_once_with(mods[0].github_repo, "latest")
+        fetch.assert_called_once_with(mods[0].github_repo, "v2.5.8")
         self.assertEqual(files["deadwood-reblooms"].name, names[1])
         self.assertEqual(files["deadwood-reblooms-audio"].name, names[0])
-        self.assertEqual({v.version for v in self.downloader.registry}, {"v2.4.5"})
+        self.assertEqual({v.version for v in self.downloader.registry}, {"v2.5.8"})
 
     @patch("lyra.downloader.load_build_config")
     def test_base_mod_uses_compatible_release_for_game_version(self, config):

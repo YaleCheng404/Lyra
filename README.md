@@ -20,8 +20,8 @@
 
 ## 自动构建
 
-- **Trigger** 每月 28 日香港时间 04:17 检查一次上游汉化 Release，发现新版本后触发 **Build**，同步获取最新正式版 Mod。Mod 单独更新不触发发布。
-- **Build** 下载资源、构建并校验 7 个 ZIP 和 7 个 APK。指定发布 tag 时创建 Release 并部署下载站。必需 Mod 获取或产物校验失败时停止发布。
+- **Trigger** 每月 28 日香港时间 04:17 检查上游汉化 Release，发现新版本后触发 **Build**。Mod 单独更新不触发发布。
+- **Build** 下载游戏和兼容的 Mod，构建并校验 7 个 ZIP 和 7 个 APK。指定发布 tag 时创建 Release 并部署下载站。
 
 本地环境、签名和发布配置、构建命令与 Mod 编辑工具用法见 [BUILD.md](BUILD.md)。
 

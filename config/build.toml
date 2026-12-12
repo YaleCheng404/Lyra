@@ -139,6 +139,7 @@ key = "deadwood-reblooms"
 name = "枯木逢春"
 github_repo = "MaplebirchLeaf/Deadwood-Reblooms"
 asset_pattern = "deadwood-reblooms-[0-9]*.modpack"
+release_tags = { "0.5.12.13" = "v2.5.8" }
 required = true
 
 [[base_mods]]
@@ -146,6 +147,7 @@ key = "deadwood-reblooms-audio"
 name = "枯木逢春音频"
 github_repo = "MaplebirchLeaf/Deadwood-Reblooms"
 asset_pattern = "deadwood-reblooms-audio-*.modpack"
+release_tags = { "0.5.12.13" = "v2.5.8" }
 required = true
 
 [[base_mods]]

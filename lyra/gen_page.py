@@ -29,68 +29,44 @@ class DownloadPageConfig:
     include_zip: bool = True
     include_apk: bool = True
     mirror_base: str = "https://ghfast.top/https://github.com"
-    base_game_version: str = ""
-    chs_version: str = ""
-    date_suffix: str = ""
-    versions_file: Path | None = None  # 版本信息文件路径
-    version_info: list[VersionInfo] = field(default_factory=list)  # 版本信息列表
+    versions_file: Path | None = None
+    version_info: list[VersionInfo] = field(default_factory=list)
+    package_version: LyraVersion = field(init=False)
 
     def __post_init__(self):
-        """如果没有指定 GitHub 信息，从配置文件加载"""
+        env_owner, env_repo = _github_repo_from_env()
+        self.github_owner = self.github_owner or env_owner
+        self.github_repo = self.github_repo or env_repo
         if not self.github_owner or not self.github_repo:
-            env_owner, env_repo = _github_repo_from_env()
             try:
                 build_config = load_build_config()
-                if not self.github_owner:
-                    self.github_owner = env_owner or build_config.github_owner
-                if not self.github_repo:
-                    self.github_repo = env_repo or build_config.github_repo
             except Exception:
-                if not self.github_owner:
-                    self.github_owner = env_owner
-                if not self.github_repo:
-                    self.github_repo = env_repo
+                pass
+            else:
+                self.github_owner = self.github_owner or build_config.github_owner
+                self.github_repo = self.github_repo or build_config.github_repo
 
         if not self.github_owner or not self.github_repo:
             raise ValueError(
                 "无法确定 GitHub 仓库，请传入 github_owner/github_repo 或设置 GITHUB_REPOSITORY"
             )
 
-        if self.version and (
-            not self.base_game_version or not self.chs_version or not self.date_suffix
-        ):
-            parts = self.version.lstrip("v").split("-")
-            if len(parts) >= 3:
-                if not self.base_game_version:
-                    self.base_game_version = parts[0]
-                if not self.chs_version:
-                    self.chs_version = parts[1]
-                if not self.date_suffix:
-                    self.date_suffix = parts[2]
-
+        self.package_version = LyraVersion.from_tag(self.version)
         if self.versions_file and not self.version_info:
             self.version_info = list(VersionRegistry.load(self.versions_file))
 
     @property
-    def release_base_url(self) -> str:
-        return f"https://github.com/{self.github_owner}/{self.github_repo}/releases/download"
+    def release_path(self) -> str:
+        return f"/{self.github_owner}/{self.github_repo}/releases/download/{self.version}"
 
     def get_download_url(self, filename: str) -> str:
-        """获取下载链接"""
-        tag = self.version
-        return f"{self.release_base_url}/{tag}/{filename}"
+        return f"https://github.com{self.release_path}/{filename}"
 
     def get_mirror_url(self, filename: str) -> str:
-        """获取镜像下载链接"""
-        tag = self.version
-        return f"{self.mirror_base}/{self.github_owner}/{self.github_repo}/releases/download/{tag}/{filename}"
+        return f"{self.mirror_base}{self.release_path}/{filename}"
 
     def get_filename(self, mod_code: int, ext: str) -> str:
-        """生成文件名。"""
-        version = LyraVersion(
-            self.base_game_version, self.chs_version, self.date_suffix
-        )
-        return package_filename(version, mod_code, ext)
+        return package_filename(self.package_version, mod_code, ext)
 
 
 class DownloadPageGenerator:
@@ -218,28 +194,3 @@ class DownloadPageGenerator:
         )
 
         return lines
-
-
-def generate_download_page(
-    version: str,
-    output_path: Path | None = None,
-    github_owner: str = "",
-    github_repo: str = "",
-    versions_file: Path | None = None,
-) -> str:
-    """便捷函数：生成下载页面。"""
-    config = DownloadPageConfig(
-        version=version,
-        github_owner=github_owner,
-        github_repo=github_repo,
-        versions_file=versions_file,
-    )
-
-    generator = DownloadPageGenerator(config)
-    content = generator.generate()
-
-    if output_path:
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        output_path.write_text(content, encoding="utf-8")
-
-    return content

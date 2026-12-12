@@ -88,25 +88,27 @@ def cmd_build(args) -> int:
 
 
 def cmd_page(args) -> int:
-    from lyra.gen_page import generate_download_page
+    from lyra.gen_page import DownloadPageConfig, DownloadPageGenerator
 
     version = args.version or args.tag
+    if not version:
+        raise ValueError("请用 --tag 或 --version 指定发布版本")
 
-    output_path = Path(args.output) if args.output else None
-    versions_file = Path(args.versions_file) if args.versions_file else None
-
-    content = generate_download_page(
+    config = DownloadPageConfig(
         version=version,
-        output_path=output_path,
         github_owner=args.github_owner,
         github_repo=args.github_repo,
-        versions_file=versions_file,
+        versions_file=Path(args.versions_file) if args.versions_file else None,
     )
+    content = DownloadPageGenerator(config).generate()
 
-    if not output_path:
-        print(content)
-    else:
+    if args.output:
+        output_path = Path(args.output)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(content, encoding="utf-8")
         logger.info(f"下载页面已生成: {output_path}")
+    else:
+        print(content)
 
     return 0
 

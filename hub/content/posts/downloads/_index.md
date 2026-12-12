@@ -5,4 +5,4 @@ url = '/downloads/'
 
 # 下载列表
 
-构建 workflow 会在发布 release 时自动把对应版本的下载页写入这个目录。
+选择版本查看下载链接及内置 Mod 信息。

@@ -2,10 +2,10 @@
 
 ## 环境
 
-CI 使用 Python 3.15.2、Temurin Java 25.0.5.1+2 和 Hugo 0.171.0。Git 用于获取美化资源，Java 用于处理 APK，Hugo 用于生成下载站。完整构建建议使用 Linux 或 WSL，避免 Windows 文件名大小写冲突。Windows 可从 [Temurin 发布页](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) 获取相同版本。
+CI 使用 Python 3.15.3、Temurin Java 25.0.5.1+2 和 Hugo 0.172.1。完整构建建议使用 Linux 或 WSL，避免 Windows 文件名大小写冲突。[Temurin 发布页](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2)提供 Windows 版本。
 
 ```sh
-uv venv --python 3.15.2 .venv
+uv venv --python 3.15.3 .venv
 # Linux / WSL
 . .venv/bin/activate
 # Windows PowerShell 使用 .venv/Scripts/Activate.ps1
@@ -42,7 +42,7 @@ python main.py check --github-owner OWNER --github-repo REPO
 
 `prepare`、`warmup`、`build` 和 `verify` 支持 `--workspace PATH`，默认当前目录。输出位于该目录下的 `output/`，基包和版本记录位于 `base/`，中间文件位于 `workspace/`。`page` 的输入和输出路径通过参数独立指定。APK 签名密钥始终从运行目录的 `dol.jks` 读取。
 
-`page` 支持 `--version` 或 `--tag`。仓库信息依次采用命令参数、`GITHUB_REPOSITORY` 和配置。`check` 使用相同的仓库选择方式，另支持 `--source-repo OWNER/REPO` 与 `--github-output PATH`。本仓库的最新 Release 查询返回 404 时按首次发布处理，其他查询错误会结束检查。
+用 `--tag` 或 `--version` 为下载页指定整合包版本。`page` 和 `check` 依次从命令参数、`GITHUB_REPOSITORY` 和配置读取仓库信息。`check` 支持 `--source-repo OWNER/REPO` 与 `--github-output PATH`。本仓库的最新 Release 查询返回 404 时按首次发布处理，其他查询错误会结束检查。
 
 ## 配置与输出
 
@@ -75,11 +75,11 @@ python scripts/modmagic.py remove game.html 0 2
 
 ## 依赖与检查
 
-运行和开发依赖分别由 `requirements.in` 和 `requirements-dev.in` 声明，开发环境引用运行锁文件。使用 uv 0.13.10 或更新正式版，按顺序生成两份锁文件。
+开发依赖引用运行锁文件。使用 uv 0.13.14 或更新正式版，按顺序生成两份锁文件。
 
 ```sh
-uv pip compile requirements.in --universal --python-version 3.15.2 --upgrade --output-file requirements.txt
-uv pip compile requirements-dev.in --universal --python-version 3.15.2 --upgrade --output-file requirements-dev.txt
+uv pip compile requirements.in --universal --python-version 3.15.3 --upgrade --output-file requirements.txt
+uv pip compile requirements-dev.in --universal --python-version 3.15.3 --upgrade --output-file requirements-dev.txt
 uv pip sync requirements-dev.txt
 uv pip check
 python -m unittest discover -v
@@ -101,7 +101,7 @@ hugo --source hub --destination public --baseURL https://example.github.io/Lyra/
 - 工具摘要校验失败时，核对官方资源及配置中的摘要；不要绕过校验。
 - APK 重建失败时检查 Java、Apktool 输出和 AndroidManifest 替换规则；签名失败时检查 `dol.jks` 与 alias。签名工具无法定位 zipalign 时，检查 PATH 目录是否可列举，并把可用的 zipalign 目录放到 PATH 前部；手工调用也可使用上游的 `--zipAlignPath` 参数。
 - DoL+ 预热通过 Git 检出所需的图片包。自定义归档遇到 HTTP 429 时，按服务端的 `Retry-After` 等待，最多重试 10 次。
-- 基础 Mod 每次准备时查询最新正式 Release，同一仓库共用一次查询结果。缓存通过附件 SHA-256 或完整来源身份校验，同名附件被替换后重新下载。
+- 基础 Mod 缓存通过附件 SHA-256 或完整来源身份校验，同名附件被替换后会重新下载。
 - 本地虚拟环境解释器路径失效时，重新创建环境并安装锁文件。
 
 许可文本见 [LICENSE](LICENSE) 与 [LICENSE2](LICENSE2)，各上游资源遵循其来源许可。
