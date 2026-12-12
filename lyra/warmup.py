@@ -21,6 +21,7 @@ from .utils import (
     download_file,
     extract_tar_gz,
     get_github_release_asset,
+    merge_image_tree,
     safe_remove,
 )
 from .version import VersionInfo, VersionRegistry
@@ -149,27 +150,37 @@ class ResourceWarmer:
         """按配置顺序合并图片包，再处理大小写与排除文件。"""
         root = self.paths.get_beautify_cache_dir(pack.name)
         dest = root / "img"
-        if (dest / "body").exists():
+        merged = root / ".case-insensitive"
+        if merged.is_file() and dest.is_dir():
             logger.debug("%s: 已处理", pack.name)
             return
-        for url in pack.urls:
-            source = self.paths.temp_dir / f"dolp-{url.rsplit('/', 1)[-1]}" / "img"
-            shutil.copytree(source, dest, dirs_exist_ok=True)
-        for source_name, target_name in pack.case_fixes.items():
-            source, target = root / source_name, root / target_name
-            if not source.exists():
-                continue
-            target.parent.mkdir(parents=True, exist_ok=True)
-            # Windows 上大小写不同的名字可能指向同一对象，不能先删除源路径。
-            if target.exists() and source.samefile(target):
-                source.rename(target)
-            elif source.is_dir():
-                shutil.copytree(source, target, dirs_exist_ok=True)
-                safe_remove(source)
-            else:
-                source.replace(target)
-        for name in pack.files_to_remove:
-            safe_remove(root / name)
+        root.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=root) as directory:
+            staging = Path(directory)
+            image_dir = staging / "img"
+            image_dir.mkdir()
+            for url in pack.urls:
+                source = self.paths.temp_dir / f"dolp-{url.rsplit('/', 1)[-1]}" / "img"
+                merge_image_tree(source, image_dir)
+            for source_name, target_name in pack.case_fixes.items():
+                source, target = staging / source_name, staging / target_name
+                if not source.exists():
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                # Windows 上大小写不同的名字可能指向同一对象，不能先删除源路径。
+                if target.exists() and source.samefile(target):
+                    source.rename(target)
+                elif source.is_dir():
+                    merge_image_tree(source, target)
+                    shutil.rmtree(source)
+                else:
+                    source.replace(target)
+            for name in pack.files_to_remove:
+                safe_remove(staging / name)
+            if dest.exists():
+                shutil.rmtree(dest)
+            image_dir.replace(dest)
+        merged.touch()
         logger.info("%s: 处理完成", pack.name)
 
     def _warmup_modloader_mods(self):

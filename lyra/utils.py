@@ -110,6 +110,32 @@ def create_zip(source_dir: Path, dest_path: Path) -> Path:
     return dest_path
 
 
+def merge_image_tree(source: Path, destination: Path) -> None:
+    """合并图片目录，按不区分大小写的名称匹配已有资源。"""
+    entries = sorted(source.iterdir())
+    destination.mkdir(parents=True, exist_ok=True)
+    existing = {entry.name.lower(): entry for entry in destination.iterdir()}
+    for entry in entries:
+        key = entry.name.lower()
+        previous = existing.get(key)
+        target = destination / entry.name
+        if entry.is_dir():
+            if previous is not None:
+                if previous.is_dir():
+                    target = previous
+                else:
+                    previous.unlink()
+            merge_image_tree(entry, target)
+        else:
+            if previous is not None:
+                if previous.is_dir():
+                    shutil.rmtree(previous)
+                elif previous.name != entry.name:
+                    previous.unlink()
+            shutil.copy2(entry, target)
+        existing[key] = target
+
+
 def extract_tar_gz(tar_path: Path, dest_dir: Path, strip_components: int = 0) -> Path:
     """解压tar.gz文件。"""
     logger.info(f"解压tar.gz: {tar_path} -> {dest_dir}")

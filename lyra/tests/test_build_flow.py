@@ -106,7 +106,7 @@ class BuildFlowTests(unittest.TestCase):
             for name, content in (("first", b"first"), ("second", b"second")):
                 source = paths.temp_dir / f"dolp-{name}" / "img"
                 source.mkdir(parents=True)
-                (source / "keep.png").write_bytes(content)
+                (source / ("Keep.png" if name == "first" else "keep.png")).write_bytes(content)
                 (source / "Shoulder.png").write_bytes(b"rename")
                 (source / "remove.png").write_bytes(b"remove")
             pack = ImagePackConfig(
@@ -115,11 +115,11 @@ class BuildFlowTests(unittest.TestCase):
                 {"img/Shoulder.png": "img/shoulder.png"},
                 ["img/remove.png"],
             )
-            ResourceWarmer(paths)._process_image_pack(pack)
             result = paths.get_beautify_cache_dir("besc") / "img"
+            (result / "body").mkdir(parents=True)
+            ResourceWarmer(paths)._process_image_pack(pack)
             self.assertEqual((result / "keep.png").read_bytes(), b"second")
-            self.assertIn("shoulder.png", [path.name for path in result.iterdir()])
-            self.assertFalse((result / "remove.png").exists())
+            self.assertEqual({path.name for path in result.iterdir()}, {"keep.png", "shoulder.png"})
 
     def test_prepare_reuses_images_for_zip_and_apk(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -134,7 +134,7 @@ class BuildFlowTests(unittest.TestCase):
                 prefix = "assets/www/" if key == "apk" else ""
                 with ZipFile(files[key], "w") as archive:
                     archive.writestr(prefix + "index.html", key)
-                    archive.writestr(prefix + "img/same.png", b"original")
+                    archive.writestr(prefix + "img/Same.png", b"original")
                     archive.writestr(prefix + "img/keep.png", b"keep")
                     if key == "zip":
                         archive.writestr("obsolete.png", b"old")
@@ -153,16 +153,19 @@ class BuildFlowTests(unittest.TestCase):
                 )
                 with ZipFile(files["zip"], "w") as archive:
                     archive.writestr("index.html", "zip")
+                    archive.writestr("img/Same.png", b"original")
                 preparer.prepare_all(files, {})
 
             with ZipFile(paths.get_base_zip()) as archive:
                 self.assertEqual(archive.read("index.html"), b"zip")
                 self.assertEqual(archive.read("img/same.png"), b"overlay")
+                self.assertNotIn("img/Same.png", archive.namelist())
                 self.assertNotIn("obsolete.png", archive.namelist())
             apk = paths.get_apk_dir() / "assets/www"
             self.assertEqual((apk / "index.html").read_text(), "apk")
             self.assertEqual((apk / "img/same.png").read_bytes(), b"overlay")
             self.assertEqual((apk / "img/keep.png").read_bytes(), b"keep")
+            self.assertEqual({path.name for path in (apk / "img").iterdir()}, {"same.png", "keep.png"})
             self.assertEqual({p.name for p in paths.prepare_dir.iterdir()}, {"apk"})
 
     def test_prepare_failure_cleans_extraction_and_preserves_base(self):

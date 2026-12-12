@@ -1,7 +1,6 @@
 """生成 ZIP 基包和 APK 解包目录。"""
 
 import logging
-import shutil
 import subprocess
 from collections import defaultdict
 from pathlib import Path
@@ -11,7 +10,7 @@ from scripts.modmagic import add_mods_to_html, replace_mod_by_id
 
 from .config_loader import Replacement, load_build_config
 from .paths import BuildPaths
-from .utils import create_zip, extract_zip, safe_remove
+from .utils import create_zip, extract_zip, merge_image_tree, safe_remove
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +67,7 @@ class GamePreparer:
             with TemporaryDirectory(dir=self.paths.prepare_dir, prefix="zip-") as directory:
                 root = extract_zip(source, Path(directory))
                 if images:
-                    shutil.copytree(images, root / "img", dirs_exist_ok=True)
+                    merge_image_tree(images, root / "img")
                 html = next(root.glob("*.html"), None)
                 if html is None:
                     raise FileNotFoundError(f"ZIP 中未找到游戏 HTML: {source}")
@@ -94,7 +93,7 @@ class GamePreparer:
             self._apply_apk_replacements(decoded)
             html_dir = decoded / "assets" / "www"
             if images:
-                shutil.copytree(images, html_dir / "img", dirs_exist_ok=True)
+                merge_image_tree(images, html_dir / "img")
             self._inject_mods(html_dir / "index.html", extra_mods)
             safe_remove(apk_dir)
             decoded.replace(apk_dir)

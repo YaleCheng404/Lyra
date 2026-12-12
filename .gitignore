@@ -25,6 +25,7 @@ dol.jks
 dol.jks.b64
 my.secrets
 .vscode/
+.codebuddy/
 DoL-ModLoader*/
 
 # Local review artifacts

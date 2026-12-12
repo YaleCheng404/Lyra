@@ -12,7 +12,7 @@ from .config import ModCode
 from .config_loader import get_config_loader
 from .lyra_mod import build_lyra_mod
 from .paths import BuildPaths
-from .utils import create_zip, extract_zip, safe_remove
+from .utils import create_zip, extract_zip, merge_image_tree, safe_remove
 from .version import LyraVersion, VersionRegistry, package_filename
 
 logger = logging.getLogger(__name__)
@@ -80,7 +80,7 @@ class PackageBuilder:
             if self.mod_code & code:
                 source = self.paths.get_beautify_cache_dir(name) / "img"
                 if source.exists():
-                    shutil.copytree(source, self.img_path, dirs_exist_ok=True)
+                    merge_image_tree(source, self.img_path)
                 else:
                     logger.warning("美化资源不存在: %s", source)
 
