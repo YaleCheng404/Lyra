@@ -4,10 +4,8 @@ title = 'DoL-Lyra Hub'
 
 # DoL-Lyra Hub
 
-这里用于发布当前仓库自动构建的整合包下载页。
+DoL-Lyra 提供第三方汉化整合包。升级前请备份存档。
 
 - [下载列表](downloads/)
 - [版本说明](docs/)
 - [疑难解答](troubleshoot/)
-
-本仓库不是 DoL 或汉化组官方发布渠道。使用整合包前请先备份存档。

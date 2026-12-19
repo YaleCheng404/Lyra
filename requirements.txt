@@ -12,9 +12,9 @@ packaging==26.4
     # via -r requirements.in
 requests==2.34.2
     # via -r requirements.in
-tqdm==4.70.1
+tqdm==4.70.2
     # via -r requirements.in
-urllib3==2.8.0
+urllib3==2.8.1
     # via
     #   -r requirements.in
     #   requests

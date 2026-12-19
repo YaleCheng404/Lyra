@@ -24,16 +24,17 @@ def verify_packages(
     """校验所有目标；任何缺包、额外包或 Mod 载荷差异均阻止发布。"""
     codes = CombinationCalculator().get_build_codes()
     expected = {
-        package_filename(version, int(code), kind): kind
+        package_filename(version, code, kind): kind
         for code in codes for kind in ("zip", "apk")
     }
     actual = {
         p.name for p in paths.output_dir.iterdir() if p.suffix in {".zip", ".apk"}
     }
-    if actual != set(expected):
+    missing = expected.keys() - actual
+    unexpected = actual - expected.keys()
+    if missing or unexpected:
         raise ValueError(
-            f"产物集合不符: missing={sorted(set(expected) - actual)}, "
-            f"unexpected={sorted(actual - set(expected))}"
+            f"产物集合不符: missing={sorted(missing)}, unexpected={sorted(unexpected)}"
         )
 
     registry = list(VersionRegistry.load(paths.versions_file))

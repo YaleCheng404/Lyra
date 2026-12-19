@@ -209,24 +209,13 @@ class BuildFlowTests(unittest.TestCase):
 
     def test_all_14_output_names_match_download_links(self):
         codes = CombinationCalculator().get_build_codes()
-        self.assertEqual(
-            set(codes),
-            {
-                "3",
-                "35",
-                "1026",
-                "2",
-                "259",
-                "291",
-                "1282",
-            },
-        )
+        self.assertEqual(codes, [2, 3, 35, 259, 291, 1026, 1282])
         version = LyraVersion.from_tag("v0.5.12.13-1.0.1a-1023")
         config = DownloadPageConfig(version.tag, "owner", "repo")
         page = DownloadPageGenerator(config).generate()
         for kind in ("zip", "apk"):
             for code in codes:
-                task = BuildTask(kind, int(code), version)
+                task = BuildTask(kind, code, version)
                 filename = package_filename(task.version, task.mod_code, task.pack_type)
                 with self.subTest(kind=kind, code=code):
                     self.assertEqual(
@@ -240,7 +229,7 @@ class BuildFlowTests(unittest.TestCase):
     def test_parallel_counts_failed_results_and_worker_exceptions(
         self, pool, calculator
     ):
-        calculator.return_value.get_build_codes.return_value = ["3", "2", "35"]
+        calculator.return_value.get_build_codes.return_value = [2, 3, 35]
         tasks = []
 
         def submit(worker, task, verbose):

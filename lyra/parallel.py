@@ -28,7 +28,7 @@ def build_all_parallel(
     verbose: bool = False,
 ) -> tuple[int, int]:
     """按包类型分批构建，返回成功数和失败数。"""
-    codes = sorted(map(int, CombinationCalculator().get_build_codes()))
+    codes = CombinationCalculator().get_build_codes()
     pack_types = pack_types or ["zip", "apk"]
     if max_workers is None:
         max_workers = min(os.cpu_count() or 4, 4)

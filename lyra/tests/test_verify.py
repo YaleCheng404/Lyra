@@ -44,7 +44,7 @@ class VerifyTests(unittest.TestCase):
         self.targets = []
         for code in CombinationCalculator().get_build_codes():
             for kind in ("zip", "apk"):
-                path = self.paths.output_dir / package_filename(self.version, int(code), kind)
+                path = self.paths.output_dir / package_filename(self.version, code, kind)
                 html_name = "assets/www/index.html" if kind == "apk" else "game.html"
                 self.targets.append((path, html_name))
                 self.write_package(path, html_name, self.payloads)

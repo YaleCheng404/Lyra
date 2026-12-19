@@ -2,16 +2,14 @@
 
 ## 环境
 
-CI 使用 Python 3.15.3、Temurin Java 25.0.5.1+2 和 Hugo 0.172.1。完整构建建议使用 Linux 或 WSL，避免 Windows 文件名大小写冲突。[Temurin 发布页](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2)提供 Windows 版本。
+CI 使用 Python 3.15.3、Temurin Java 25.0.5.1+2 和 Hugo 0.172.4。完整构建建议使用 Linux 或 WSL，避免 Windows 文件名大小写冲突。[Temurin 发布页](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2)提供 Windows 版本。
 
 ```sh
-uv venv --python 3.15.3 .venv
+uv venv --python "$(cat .python-version)" .venv
 # Linux / WSL
 . .venv/bin/activate
 # Windows PowerShell 使用 .venv/Scripts/Activate.ps1
 uv pip sync requirements.txt
-python main.py --help
-java -version
 ```
 
 APK 构建需要仓库根目录中的 `dol.jks`，alias 为 `dol`，当前签名工具使用密码 `dolchs`。正式发布通过 `SIGNING_KEY` 还原固定密钥，以保持 APK 更新签名一致。开发构建可使用临时密钥。密钥文件仅保存在本地或仓库 Secret 中。
@@ -21,24 +19,20 @@ APK 构建需要仓库根目录中的 `dol.jks`，alias 为 `dol`，当前签名
 在仓库根目录执行构建命令。`--tag` 指定整合包版本，省略时使用最新上游 Release，构建产物版本字段为 `unknown`。
 
 ```sh
-python main.py prepare --tag v0.5.12.13-1.0.1a-1023
+tag=v0.5.12.13-1.0.1a-1126
+python main.py prepare --tag "$tag"
 python main.py warmup
-python main.py build --tag v0.5.12.13-1.0.1a-1023 --jobs 4
-python main.py page --tag v0.5.12.13-1.0.1a-1023 --github-owner OWNER --github-repo REPO --versions-file base/versions.json --output output/downloads.md
+python main.py build --tag "$tag" --jobs 4
+python main.py verify --tag "$tag"
+python main.py page --tag "$tag" --github-owner OWNER --github-repo REPO --versions-file base/versions.json --output output/downloads.md
 ```
 
-`python -m lyra` 与 `python main.py` 使用相同命令和参数。`prepare` 下载游戏、汉化、基础 Mod 和已固定摘要的 APK 工具，生成 ZIP 基包及 APK 解包目录；`warmup` 下载并合并美化资源与模型；`build` 从预热资源构建各组合；`page` 生成 Hugo 可读取的 Markdown 下载页。
+`python -m lyra` 与 `python main.py` 使用相同命令和参数。`build` 默认构建全部 7 个组合，可用 `build zip` 或 `build apk` 只构建一种格式。
 
 ```sh
-python main.py build zip --tag v0.5.12.13-1.0.1a-1023 --jobs 4
-python main.py build apk --tag v0.5.12.13-1.0.1a-1023 --jobs 4
 python main.py list
-python main.py matrix
-python main.py matrix --output-format shell
-python main.py check --github-owner OWNER --github-repo REPO
+python main.py matrix --output-format json
 ```
-
-`build` 默认构建 ZIP 和 APK。当前配置共 7 个组合，对应 14 个 ZIP/APK 目标。修改组合应编辑配置文件。
 
 `prepare`、`warmup`、`build` 和 `verify` 支持 `--workspace PATH`，默认当前目录。输出位于该目录下的 `output/`，基包和版本记录位于 `base/`，中间文件位于 `workspace/`。`page` 的输入和输出路径通过参数独立指定。APK 签名密钥始终从运行目录的 `dol.jks` 读取。
 
@@ -77,17 +71,17 @@ python scripts/modmagic.py remove game.html 0 2
 
 ## 依赖与检查
 
-开发依赖引用运行锁文件。使用 uv 0.13.14 或更新正式版，按顺序生成两份锁文件。
+开发依赖引用运行锁文件。使用 uv 0.14.0 或更新正式版，按顺序生成两份锁文件。
 
 ```sh
-uv pip compile requirements.in --universal --python-version 3.15.3 --upgrade --output-file requirements.txt
-uv pip compile requirements-dev.in --universal --python-version 3.15.3 --upgrade --output-file requirements-dev.txt
+uv pip compile requirements.in --universal --python-version "$(cat .python-version)" --upgrade --output-file requirements.txt
+uv pip compile requirements-dev.in --universal --python-version "$(cat .python-version)" --upgrade --output-file requirements-dev.txt
 uv pip sync requirements-dev.txt
 uv pip check
 python -m unittest discover -v
 python -m compileall -q main.py lyra scripts
 python -m playwright install chromium
-python scripts/browser_smoke.py output/DoL-0.5.12.13-Lyra-1.0.1a-besc-1023.zip
+python scripts/browser_smoke.py output/DoL-0.5.12.13-Lyra-1.0.1a-besc-1126.zip
 ```
 
 GitHub Actions 固定完整提交 SHA，Dependabot 每周检查 Python 和 Actions 更新。升级 Apktool 或签名工具时，同步更新 `config/build.toml` 中的官方 URL 与 SHA-256，并验证 APK 解包、重建及签名。
@@ -112,6 +106,6 @@ hugo --source hub --destination public --baseURL https://example.github.io/Lyra/
 
 所有组合包含秋枫白桦框架、枯木逢春本体与音频、默示录：归途之书及极致动态 Dynamicest。按配置顺序原样内嵌 `.mod.zip` 和 `.modpack`；asset_pattern 使用 glob 且必须唯一匹配，required = true 的资源获取失败会终止准备。
 
-运行 `python main.py verify --tag v0.5.12.13-1.0.1a-1023` 检查产物集合、CRC 及必需 Mod 的字节和顺序，并生成 `output/release-notes.md`。CI 使用 Android SDK Build Tools 37.0.0 的 `apksigner verify --verbose --print-certs` 验证所有 APK，校验通过后上传附件。
+`verify` 检查产物集合、CRC 和必需 Mod 的字节与顺序，并生成 `output/release-notes.md`。CI 使用 Android SDK Build Tools 37.0.0 的 `apksigner verify --verbose --print-certs` 验证所有 APK。
 
-手动发布使用 Build 的 `release_tag` 输入。首次配置下载站时，在仓库 **Settings → Pages** 中选择 **GitHub Actions**。
+手动发布使用 Build 的 `release_tag` 输入。下载站的发布源设为 **Settings → Pages → GitHub Actions**。**Deploy Online** 将最新 Release 的 BESC ZIP 部署到 `online` 分支。

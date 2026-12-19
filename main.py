@@ -20,8 +20,6 @@ def cmd_prepare(args) -> int:
     from lyra.downloader import Downloader
     from lyra.prepare import GamePreparer
 
-    logger.info(f"DoL-Lyra 构建系统 v{__version__}")
-
     version = LyraVersion.from_tag(args.tag) if args.tag else None
     if version:
         logger.info(f"目标版本: {version}")
@@ -48,8 +46,6 @@ def cmd_prepare(args) -> int:
 def cmd_warmup(args) -> int:
     from lyra.warmup import ResourceWarmer
 
-    logger.info(f"DoL-Lyra 构建系统 v{__version__}")
-
     paths = BuildPaths(workspace=Path(args.workspace))
     paths.ensure_dirs()
 
@@ -64,8 +60,6 @@ def cmd_warmup(args) -> int:
 
 def cmd_build(args) -> int:
     from lyra.parallel import build_all_parallel
-
-    logger.info(f"DoL-Lyra 构建系统 v{__version__}")
 
     version = LyraVersion.from_tag(args.tag) if args.tag else None
     if version:
@@ -116,13 +110,12 @@ def cmd_page(args) -> int:
 def cmd_matrix(args) -> int:
     from lyra.combo import CombinationCalculator
 
-    calculator = CombinationCalculator()
-    codes = sorted(calculator.get_build_codes(), key=int)
+    codes = CombinationCalculator().get_build_codes()
 
     if args.output_format == "shell":
         print("CODES=(" + " ".join(f'"{c}"' for c in codes) + ")")
     else:
-        print(json.dumps(codes))
+        print(json.dumps([str(code) for code in codes]))
 
     return 0
 

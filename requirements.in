@@ -1,5 +1,4 @@
-# Direct runtime dependencies. Regenerate requirements.txt with the command in its header.
 requests>=2.34.2
-tqdm>=4.70.1
+tqdm>=4.70.2
 packaging>=26.4
-urllib3>=2.8.0
+urllib3>=2.8.1

@@ -89,8 +89,8 @@ class CombinationCalculator:
             for code in sorted(codes, key=lambda code: (code not in config.recommended, code))
         ]
 
-    def get_build_codes(self) -> list[str]:
-        return [str(combination.code) for combination in self.calculate()]
+    def get_build_codes(self) -> list[int]:
+        return sorted(combination.code for combination in self.calculate())
 
     def to_string(self) -> str:
         """生成组合详情字符串（用于组合对照）。"""

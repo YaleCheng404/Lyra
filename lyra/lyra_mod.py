@@ -1,13 +1,10 @@
 """Lyra 信息 mod 构建模块。"""
 
 import json
-import logging
 import zipfile
 from pathlib import Path
 
 from .version import LyraVersion, VersionInfo
-
-logger = logging.getLogger(__name__)
 
 
 def build_lyra_mod(
@@ -15,13 +12,12 @@ def build_lyra_mod(
     version: LyraVersion | None = None,
     version_info: list[VersionInfo] | None = None,
     mod_suffix: str = "",
-) -> Path:
+) -> None:
     """构建 Lyra 信息 mod。"""
     version_str = str(version).lstrip("v") if version else "unknown"
     if mod_suffix:
         version_str = f"{version_str}-{mod_suffix}"
 
-    # 构建 boot.json
     boot_json = {
         "name": "Lyra",
         "version": version_str,
@@ -35,17 +31,12 @@ def build_lyra_mod(
         "additionFile": ["README.md"],
     }
 
-    # 构建 README.md
     readme = _generate_readme(version_str, version_info or [])
 
-    # 创建 mod.zip
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("boot.json", json.dumps(boot_json, indent=2, ensure_ascii=False))
         zf.writestr("README.md", readme)
-
-    logger.info(f"Lyra mod 已生成: {output_path}")
-    return output_path
 
 
 def _generate_readme(
@@ -56,7 +47,7 @@ def _generate_readme(
     lines = [
         f"# Lyra {version_str}",
         "",
-        "此 mod 为 Lyra 整合包的信息标识，不包含实质功能。",
+        "Lyra 整合包的版本和资源记录。",
         "",
     ]
 

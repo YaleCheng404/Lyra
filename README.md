@@ -6,7 +6,7 @@
 
 ## 下载与使用
 
-在本仓库 [Releases](https://github.com/YaleCheng404/Lyra/releases) 下载 ZIP 或 APK；启用 GitHub Pages 后，也可在下载站查看版本说明和下载列表。
+从 [GitHub Releases](https://github.com/YaleCheng404/Lyra/releases) 下载 ZIP 或 APK。
 
 - ZIP 解压后用现代浏览器打开游戏 HTML。
 - Android 安装 APK。应用名为 `DoL Lyra`，可与原版和汉化版共存；存档通过导出、导入转移。
@@ -16,12 +16,9 @@
 
 文件名格式为 `DoL-{游戏版本}-Lyra-{汉化版本}[-组合后缀]-{日期}.{zip,apk}`。提供 BESC、Hikari、UCB 和 AU-F 组合，下载页显示对应资源版本和来源。
 
-手动运行 **Deploy Online** 可将最新 Release 的 BESC ZIP 部署到本仓库 `online` 分支。
-
 ## 自动构建
 
-- **Trigger** 每月 28 日香港时间 04:17 检查上游汉化 Release，发现新版本后触发 **Build**。Mod 单独更新不触发发布。
-- **Build** 下载游戏和兼容的 Mod，构建并校验 7 个 ZIP 和 7 个 APK。指定发布 tag 时创建 Release 并部署下载站。
+每月 28 日香港时间 04:17 检查上游汉化 Release。发现新版本时，构建并校验 7 个 ZIP 和 7 个 APK，再发布下载页。
 
 本地环境、签名和发布配置、构建命令与 Mod 编辑工具用法见 [BUILD.md](BUILD.md)。
 
